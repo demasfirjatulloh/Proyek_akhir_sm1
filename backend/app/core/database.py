@@ -1,7 +1,7 @@
-from sqlalchemy import create_engine # type: ignore
+from sqlalchemy import create_engine 
 from sqlalchemy.orm import declarative_base, sessionmaker # type: ignore
 import os
-from dotenv import load_dotenv # type: ignore
+from dotenv import load_dotenv 
 
 load_dotenv()
 
