@@ -6,11 +6,17 @@ class TenantCreate(BaseModel):
     name: str
     description: Optional[str] = None
 
+class TenantUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
 class TenantResponse(BaseModel):
     id: int
     name: str
     description: Optional[str] = None
     is_active: bool
+    owner_id: Optional[int] = None
 
     class Config:
         from_attributes = True

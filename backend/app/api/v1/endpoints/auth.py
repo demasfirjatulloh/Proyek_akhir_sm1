@@ -74,3 +74,14 @@ def require_role(required_role: RoleEnum):
             )
         return current_user
     return role_dependency
+
+
+def require_any_role(*roles: RoleEnum):
+    def role_dependency(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Akses ditolak. Anda tidak memiliki izin untuk role ini.",
+            )
+        return current_user
+    return role_dependency

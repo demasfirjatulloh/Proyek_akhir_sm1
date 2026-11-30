@@ -115,3 +115,8 @@ env/
 .Trashes
 ehthumbs.db
 Thumbs.db
+# Phase test files (not committed)
+fase5_tests.py
+check_conn.py
+kill_conn.py
+

@@ -42,6 +42,7 @@ class User(Base):
 
     orders = relationship("Order", back_populates="user")
     notifications = relationship("Notification", back_populates="user")
+    tenants = relationship("Tenant", back_populates="owner")
 
 class Tenant(Base):
     __tablename__ = "tenants"
@@ -49,6 +50,8 @@ class Tenant(Base):
     name = Column(String(100), nullable=False)
     description = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    owner = relationship("User", back_populates="tenants")
     created_at = Column(DateTime, default=datetime.utcnow)
 
     menu_items = relationship("MenuItem", back_populates="tenant")
