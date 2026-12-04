@@ -17,6 +17,7 @@ from helpers import (
     create_tenant,
     login,
     set_menu_available,
+    set_menu_price,
     status_value,
 )
 
@@ -193,6 +194,22 @@ def test_checkout_menu_from_other_tenant(
 
 def test_checkout_menu_unavailable(client, student, tenant_a, menu_a):
     set_menu_available(menu_a["id"], False)
+    response = checkout(
+        client,
+        student["token"],
+        tenant_a["id"],
+        [{"menu_item_id": menu_a["id"], "quantity": 1}],
+    )
+    assert response.status_code == 400
+
+
+def test_checkout_rejects_nonpositive_menu_price(
+    client,
+    student,
+    tenant_a,
+    menu_a,
+):
+    set_menu_price(menu_a["id"], "0.00")
     response = checkout(
         client,
         student["token"],

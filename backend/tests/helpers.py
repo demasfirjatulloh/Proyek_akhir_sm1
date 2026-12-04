@@ -5,6 +5,7 @@ The module intentionally uses the same PostgreSQL test database selected by
 """
 
 import os
+from decimal import Decimal
 from uuid import uuid4
 
 from sqlalchemy import create_engine, select
@@ -106,6 +107,14 @@ def set_menu_available(menu_id: int, available: bool) -> None:
         item = db.get(MenuItem, menu_id)
         assert item is not None
         setattr(item, "is_available", available)
+        db.commit()
+
+
+def set_menu_price(menu_id: int, price: str) -> None:
+    with TestingSessionLocal() as db:
+        item = db.get(MenuItem, menu_id)
+        assert item is not None
+        item.price = Decimal(price)
         db.commit()
 
 
