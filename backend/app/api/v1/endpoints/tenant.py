@@ -92,8 +92,8 @@ def update_tenant(
     if tenant_in.name is not None:
         existing = (
             db.query(Tenant)
-            .filter(
-                Tenant.owner_id == current_user.id,
+           .filter(
+                Tenant.owner_id == tenant.owner_id,
                 Tenant.name == tenant_in.name,
                 Tenant.id != tenant_id,
             )

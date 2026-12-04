@@ -89,6 +89,14 @@ class Order(Base):
     total_amount = Column(Numeric(10, 2), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
+    @property
+    def order_number(self) -> str:
+        return f"ORD-{self.id}" if self.id else ""
+
+    @property
+    def tenant_name(self) -> str:
+        return self.tenant.name if self.tenant else ""
+
     user = relationship("User", back_populates="orders")
     tenant = relationship("Tenant", back_populates="orders")
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
@@ -106,6 +114,10 @@ class OrderItem(Base):
 
     order = relationship("Order", back_populates="items")
     menu_item = relationship("MenuItem", back_populates="order_items")
+
+    @property
+    def menu_item_name(self) -> str:
+        return self.menu_item.name if self.menu_item else ""
 
 class Payment(Base):
     __tablename__ = "payments"
