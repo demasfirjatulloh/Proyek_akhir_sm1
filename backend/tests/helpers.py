@@ -118,6 +118,25 @@ def set_menu_price(menu_id: int, price: str) -> None:
         db.commit()
 
 
+def force_order_status(order_id: int, status) -> None:
+    with TestingSessionLocal() as db:
+        order = db.get(Order, order_id)
+        assert order is not None
+        order.status = status
+        db.commit()
+
+
+def force_payment_status(order_id: int, status) -> None:
+    with TestingSessionLocal() as db:
+        payment = (
+            db.query(Payment)
+            .filter(Payment.order_id == order_id)
+            .one()
+        )
+        payment.status = status
+        db.commit()
+
+
 def checkout(
     client,
     token: str,

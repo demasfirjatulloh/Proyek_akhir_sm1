@@ -4,6 +4,8 @@ from helpers import (
     confirm_cash,
     db_history,
     db_order,
+    force_order_status,
+    force_payment_status,
     make_order,
     status_value,
 )
@@ -407,3 +409,29 @@ def test_cancelled_pending_order_cannot_be_accepted(
     response = accept(client, order["id"], merchant_a["token"])
     assert response.status_code == 400
     assert db_order(order["id"]).status == OrderStatusEnum.CANCELLED
+
+
+def test_merchant_cannot_prepare_order_without_successful_payment(
+    client,
+    student,
+    merchant_a,
+    tenant_a,
+    menu_a,
+):
+    order = make_order(
+        client,
+        student,
+        tenant_a["id"],
+        menu_a["id"],
+        method="CASH",
+    )
+
+    # Simulate legacy/inconsistent data: order moved to ACCEPTED while the
+    # payment is still PENDING.
+    force_order_status(order["id"], OrderStatusEnum.ACCEPTED)
+    force_payment_status(order["id"], PaymentStatusEnum.PENDING)
+
+    response = prepare(client, order["id"], merchant_a["token"])
+    assert response.status_code == 400
+    assert db_order(order["id"]).status == OrderStatusEnum.ACCEPTED
+    assert db_order(order["id"]).payment.status == PaymentStatusEnum.PENDING

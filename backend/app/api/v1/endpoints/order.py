@@ -148,6 +148,19 @@ def _change_status_as_merchant(
                 ),
             )
 
+        payment = _get_payment_for_update(db, order_id)
+        if not payment:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Payment tidak ditemukan.",
+            )
+
+        if payment.status != PaymentStatusEnum.SUCCESS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Order belum memiliki pembayaran berhasil.",
+            )
+
         actor = "admin" if current_user.role == RoleEnum.ADMIN else "merchant"
         return _transition_order(
             db,
