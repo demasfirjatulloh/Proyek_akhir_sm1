@@ -7,8 +7,8 @@ The module intentionally uses the same PostgreSQL test database selected by
 import os
 from uuid import uuid4
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker, selectinload
 
 from app.core.security import get_password_hash
 from app.models.models import (
@@ -29,9 +29,9 @@ if not TEST_DATABASE_URL:
         "isolated test database is selected first."
     )
 
-_engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
+engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
 TestingSessionLocal = sessionmaker(
-    bind=_engine,
+    bind=engine,
     autocommit=False,
     autoflush=False,
 )
@@ -170,7 +170,12 @@ def confirm_cash(client, order_id: int, token: str):
 
 def db_order(order_id: int) -> Order:
     with TestingSessionLocal() as db:
-        return db.get(Order, order_id)
+        statement = (
+            select(Order)
+            .options(selectinload(Order.payment))
+            .where(Order.id == order_id)
+        )
+        return db.execute(statement).scalar_one()
 
 
 def db_payment(order_id: int) -> Payment:
