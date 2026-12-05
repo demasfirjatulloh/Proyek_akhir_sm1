@@ -1,6 +1,8 @@
 from decimal import Decimal
 from uuid import uuid4
 
+from app.core.database import get_db
+from app.main import app
 from app.models.models import OrderStatusEnum, PaymentStatusEnum
 from helpers import (
     PASSWORD,
@@ -61,6 +63,54 @@ def test_login_success_and_failure(client):
         json={"email": user["email"], "password": "wrong-password"},
     )
     assert failed.status_code == 401
+
+
+def test_login_with_72_byte_password(client):
+    password = "p" * 72
+    user = make_user("login-72-byte@example.com", "STUDENT", password=password)
+
+    token = login(client, user["email"], password=password)
+    assert token
+
+
+def test_login_with_wrong_72_byte_password_rejected(client):
+    password = "p" * 72
+    user = make_user(
+        "login-wrong-72-byte@example.com",
+        "STUDENT",
+        password=password,
+    )
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": user["email"], "password": "q" * 72},
+    )
+    assert response.status_code == 401
+
+
+def test_login_oversized_password_rejected_before_lookup(client, monkeypatch):
+    class _ForbiddenDB:
+        def query(self, *args, **kwargs):
+            raise AssertionError(
+                "login endpoint must not run for oversized password"
+            )
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: _ForbiddenDB())
+
+    oversized = "p" * 73
+    existing = client.post(
+        "/api/v1/auth/login",
+        json={"email": "exists@example.com", "password": oversized},
+    )
+    missing = client.post(
+        "/api/v1/auth/login",
+        json={"email": "missing@example.com", "password": oversized},
+    )
+
+    assert existing.status_code == 422
+    assert missing.status_code == 422
+    assert existing.json() == missing.json()
+    assert "72 byte" in existing.text
 
 
 def test_protected_endpoints_require_valid_token(client):
