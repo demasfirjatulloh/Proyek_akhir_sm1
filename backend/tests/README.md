@@ -43,12 +43,18 @@ venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
 
 1. Reads `DATABASE_URL` from `backend/.env` and verifies it is the project
    database `smart_canteen_db`.
-2. Derives `smart_canteen_test_phase7b` from it (or uses
-   `TEST_DATABASE_URL` if explicitly provided).
-3. Refuses to run unless the target database name contains `test`.
-4. Runs Alembic only against the test database.
-5. Truncates application tables only on the test database before each test.
-6. Overrides `get_db` with a test-session factory for the FastAPI app.
+2. Validates that the only allowed test database name is exactly
+   `smart_canteen_test_phase7b`. A name that merely contains `test` is rejected.
+3. If `TEST_DATABASE_URL` is provided, validates its driver, host, port, and
+   username against the project configuration, and requires its database name
+   to be exactly `smart_canteen_test_phase7b`.
+4. Runs the validation before importing `app`, creating an engine, running
+   Alembic, or truncating any table.
+5. Forces `DATABASE_URL` to the validated test database before app/helpers are
+   imported. The URL and password are never printed.
+6. Runs Alembic only against the test database.
+7. Truncates application tables only on the test database before each test.
+8. Overrides `get_db` with a test-session factory for the FastAPI app.
 
 The suite does not use the production/project database for writes, and it does
 not call `drop_database` or drop tables on the project database.
@@ -64,6 +70,17 @@ not call `drop_database` or drop tables on the project database.
 - Order lifecycle: `PENDING_PAYMENT -> PAID -> ACCEPTED -> PREPARING ->
   READY -> COMPLETED`, illegal transitions, ownership checks, admin access,
   and cancellation rules.
+- Cancellation: `PENDING_PAYMENT` is student-only and requires a PENDING
+  payment (then payment becomes FAILED); `PAID`/`ACCEPTED`/`PREPARING`
+  requires merchant/tenant-owner or ADMIN, a SUCCESS payment, and an explicit
+  `{"confirm": true}` body. Paid cancellation keeps `SUCCESS` and records that
+  refund still needs manual follow-up. `READY`/`COMPLETED` cannot be cancelled.
+- Cancellation regression: other-student, other-tenant, missing payment,
+  inconsistent order/payment status, repeated cancellation, and no-partial-
+  change checks.
+- Strict test-database guard: exact test DB name, project DB rejection, driver/
+  host/port/username matching, no URL/password leakage, and guard-before-app/
+  migrate/truncate ordering.
 - Regression tests for tenant duplicate-name validation, client-supplied price
   rejection, and acceptance before payment.
 - Mock-DB unit tests for order access control.

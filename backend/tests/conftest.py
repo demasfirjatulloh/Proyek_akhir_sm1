@@ -1,35 +1,22 @@
-import os
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from dotenv import load_dotenv
 from sqlalchemy import text
-from sqlalchemy.engine import make_url
 
-# The test suite must never run against the project database. Derive a dedicated
-# PostgreSQL test database from backend/.env and force it before importing app.
+# The test suite must never run against the project database. Validate and
+# force the dedicated test database BEFORE importing app, creating an engine,
+# running Alembic, or truncating any table.
 BASE_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BASE_DIR / ".env")
 
-_BASE_URL = make_url(os.environ["DATABASE_URL"])
-assert _BASE_URL.database == "smart_canteen_db", (
-    "Refusing to run tests: backend/.env must point at smart_canteen_db for "
-    "the default test derivation."
-)
+from db_guard import validate_test_database  # noqa: E402
 
-TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    _BASE_URL.set(database="smart_canteen_test_phase7b").render_as_string(
-        hide_password=False
-    ),
-)
-TEST_DB_NAME = make_url(TEST_DATABASE_URL).database or ""
-assert "test" in TEST_DB_NAME, (
-    "Refusing to run tests: TEST_DATABASE_URL must contain 'test' in its "
-    "database name."
-)
-os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# The guard reads and validates DATABASE_URL internally. conftest does not
+# access os.environ["DATABASE_URL"] before validation.
+_TEST_DATABASE = validate_test_database()
+assert _TEST_DATABASE.database == "smart_canteen_test_phase7b"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

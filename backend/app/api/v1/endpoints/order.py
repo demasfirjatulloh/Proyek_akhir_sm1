@@ -15,7 +15,7 @@ from app.models.models import (
     Tenant,
     User,
 )
-from app.schemas.order import OrderResponse
+from app.schemas.order import OrderCancelRequest, OrderResponse
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -94,6 +94,70 @@ def _assert_merchant_access(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Anda hanya dapat mengelola order untuk tenant milik Anda.",
         )
+
+
+def _assert_order_access(db: Session, order: Order, current_user: User) -> None:
+    """Allow owner, tenant merchant, or admin to access an existing order."""
+
+    if current_user.role == RoleEnum.ADMIN:
+        return
+
+    if current_user.role == RoleEnum.STUDENT:
+        if order.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Anda hanya dapat membatalkan order milik Anda.",
+            )
+        return
+
+    if current_user.role == RoleEnum.MERCHANT:
+        _assert_merchant_access(db, order, current_user)
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Role pengguna tidak dikenal.",
+    )
+
+
+def _assert_pending_cancel_access(order: Order, current_user: User) -> None:
+    if current_user.role == RoleEnum.STUDENT and order.user_id == current_user.id:
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "Hanya student pemilik order yang dapat membatalkan order "
+            "menunggu pembayaran."
+        ),
+    )
+
+
+def _assert_paid_cancel_access(
+    db: Session,
+    order: Order,
+    current_user: User,
+) -> None:
+    if current_user.role == RoleEnum.ADMIN:
+        return
+
+    if current_user.role == RoleEnum.STUDENT:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Order yang sudah dibayar hanya dapat dibatalkan oleh "
+                "merchant/admin."
+            ),
+        )
+
+    if current_user.role == RoleEnum.MERCHANT:
+        _assert_merchant_access(db, order, current_user)
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Role pengguna tidak dikenal.",
+    )
 
 
 def _transition_order(
@@ -358,14 +422,17 @@ def complete_order(
     response_model=OrderResponse,
     summary="Batalkan order",
     description=(
-        "Student dapat membatalkan order miliknya yang masih PENDING_PAYMENT. "
-        "Merchant/admin dapat membatalkan order tenant mereka pada PAID, "
-        "ACCEPTED, atau PREPARING. Order READY/COMPLETED tidak dapat "
-        "dibatalkan."
+        "PENDING_PAYMENT: hanya student pemilik order dengan payment PENDING. "
+        "PAID/ACCEPTED/PREPARING: hanya merchant pemilik tenant atau ADMIN, "
+        "payment harus SUCCESS, dan konfirmasi eksplisit "
+        "({'confirm': true}) diperlukan. Konfirmasi berarti pengguna "
+        "menyetujui pembatalan meskipun refund belum tersedia. "
+        "READY/COMPLETED tidak dapat dibatalkan."
     ),
 )
 def cancel_order(
     order_id: int,
+    payload: OrderCancelRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -377,85 +444,104 @@ def cancel_order(
                 detail="Order tidak ditemukan.",
             )
 
-        if current_user.role == RoleEnum.ADMIN:
-            pass
-        elif current_user.role == RoleEnum.MERCHANT:
-            _assert_merchant_access(db, order, current_user)
-        elif current_user.role == RoleEnum.STUDENT:
-            if order.user_id != current_user.id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Anda hanya dapat membatalkan order milik Anda.",
-                )
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Role pengguna tidak dikenal.",
-            )
-
-        payment = _get_payment_for_update(db, order_id)
-        if not payment:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Payment tidak ditemukan.",
-            )
-
         if order.status == OrderStatusEnum.CANCELLED:
+            _assert_order_access(db, order, current_user)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Order sudah dibatalkan.",
             )
 
-        if order.status == OrderStatusEnum.COMPLETED:
+        if order.status in (
+            OrderStatusEnum.READY,
+            OrderStatusEnum.COMPLETED,
+        ):
+            if current_user.role == RoleEnum.STUDENT:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=(
+                        "Order yang sudah dibayar hanya dapat dibatalkan "
+                        "oleh merchant/admin."
+                    ),
+                )
+            _assert_order_access(db, order, current_user)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Order selesai tidak dapat dibatalkan.",
+                detail="Order READY atau COMPLETED tidak dapat dibatalkan.",
             )
 
         if order.status == OrderStatusEnum.PENDING_PAYMENT:
+            _assert_pending_cancel_access(order, current_user)
+        elif order.status in (
+            OrderStatusEnum.PAID,
+            OrderStatusEnum.ACCEPTED,
+            OrderStatusEnum.PREPARING,
+        ):
+            _assert_paid_cancel_access(db, order, current_user)
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Order tidak dapat dibatalkan pada status "
+                    f"{order.status.value}."
+                ),
+            )
+
+        payment = _get_payment_for_update(db, order_id)
+        if not payment:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Status order/payment tidak konsisten: payment tidak "
+                    "ditemukan."
+                ),
+            )
+
+        if order.status == OrderStatusEnum.PENDING_PAYMENT:
+            if payment.status != PaymentStatusEnum.PENDING:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        "Payment harus berstatus PENDING sebelum pembatalan "
+                        "order menunggu pembayaran."
+                    ),
+                )
+
             payment.status = PaymentStatusEnum.FAILED
             return _transition_order(
                 db,
                 order,
                 OrderStatusEnum.CANCELLED,
-                "Order dibatalkan sebelum pembayaran.",
+                "Order dibatalkan sebelum pembayaran; payment ditandai FAILED.",
             )
 
-        if current_user.role == RoleEnum.STUDENT:
+        # PAID, ACCEPTED, PREPARING
+        if payment.status != PaymentStatusEnum.SUCCESS:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
+                status_code=status.HTTP_409_CONFLICT,
                 detail=(
-                    "Order yang sudah dibayar hanya dapat dibatalkan "
-                    "oleh merchant/admin."
+                    "Order belum memiliki pembayaran SUCCESS; pembatalan "
+                    "tidak dapat dilakukan."
                 ),
             )
 
-        if order.status in (
-            OrderStatusEnum.PAID,
-            OrderStatusEnum.ACCEPTED,
-            OrderStatusEnum.PREPARING,
-        ):
-            if payment.status == PaymentStatusEnum.SUCCESS:
-                notes = (
-                    "Order dibatalkan setelah pembayaran; proses refund "
-                    "tidak diimplementasikan."
-                )
-            else:
-                notes = "Order dibatalkan setelah pembayaran."
-
-            return _transition_order(
-                db,
-                order,
-                OrderStatusEnum.CANCELLED,
-                notes,
+        confirmed = bool(payload is not None and payload.confirm)
+        if not confirmed:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "Pembatalan order yang sudah dibayar memerlukan konfirmasi "
+                    "eksplisit. Refund belum tersedia; pastikan Anda menerima "
+                    "konsekuensi ini. Kirim {\"confirm\": true} untuk "
+                    "melanjutkan."
+                ),
             )
 
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "Order tidak dapat dibatalkan pada status "
-                f"{order.status.value}."
-            ),
+        return _transition_order(
+            db,
+            order,
+            OrderStatusEnum.CANCELLED,
+            "Order dibatalkan setelah pembayaran; refund belum diimplementasikan "
+            "dan perlu ditindaklanjuti secara manual.",
         )
     except HTTPException:
         db.rollback()

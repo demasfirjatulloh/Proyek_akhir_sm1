@@ -29,6 +29,18 @@ class CheckoutRequest(BaseModel):
     )
 
 
+class OrderCancelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: bool = Field(
+        default=False,
+        description=(
+            "Set true to confirm cancellation of a paid order. "
+            "Refund is not implemented; the payment remains SUCCESS."
+        ),
+    )
+
+
 class OrderItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

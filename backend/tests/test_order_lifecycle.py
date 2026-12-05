@@ -39,10 +39,13 @@ def complete(client, order_id: int, token: str):
     )
 
 
-def cancel(client, order_id: int, token: str):
+def cancel(client, order_id: int, token: str, body=None):
+    kwargs = {"headers": auth(token)}
+    if body is not None:
+        kwargs["json"] = body
     return client.post(
         f"/api/v1/orders/{order_id}/cancel/",
-        headers=auth(token),
+        **kwargs,
     )
 
 
@@ -257,7 +260,7 @@ def test_student_cannot_cancel_paid_order(
     assert confirm_cash(client, order["id"], merchant_a["token"]).status_code == 200
 
     response = cancel(client, order["id"], student["token"])
-    assert response.status_code == 400
+    assert response.status_code == 403
     assert db_order(order["id"]).status == OrderStatusEnum.PAID
     assert db_order(order["id"]).payment.status == PaymentStatusEnum.SUCCESS
 
@@ -278,7 +281,12 @@ def test_merchant_can_cancel_paid_order(
     )
     assert confirm_cash(client, order["id"], merchant_a["token"]).status_code == 200
 
-    response = cancel(client, order["id"], merchant_a["token"])
+    response = cancel(
+        client,
+        order["id"],
+        merchant_a["token"],
+        {"confirm": True},
+    )
     assert response.status_code == 200, response.text
     data = response.json()
     assert data["status"] == "CANCELLED"
@@ -303,7 +311,12 @@ def test_merchant_can_cancel_accepted_or_preparing_order(
     )
     assert confirm_cash(client, accepted_order["id"], merchant_a["token"]).status_code == 200
     assert accept(client, accepted_order["id"], merchant_a["token"]).status_code == 200
-    assert cancel(client, accepted_order["id"], merchant_a["token"]).status_code == 200
+    assert cancel(
+        client,
+        accepted_order["id"],
+        merchant_a["token"],
+        {"confirm": True},
+    ).status_code == 200
     assert db_order(accepted_order["id"]).status == OrderStatusEnum.CANCELLED
 
     preparing_order = make_order(
@@ -316,7 +329,12 @@ def test_merchant_can_cancel_accepted_or_preparing_order(
     assert confirm_cash(client, preparing_order["id"], merchant_a["token"]).status_code == 200
     assert accept(client, preparing_order["id"], merchant_a["token"]).status_code == 200
     assert prepare(client, preparing_order["id"], merchant_a["token"]).status_code == 200
-    assert cancel(client, preparing_order["id"], merchant_a["token"]).status_code == 200
+    assert cancel(
+        client,
+        preparing_order["id"],
+        merchant_a["token"],
+        {"confirm": True},
+    ).status_code == 200
     assert db_order(preparing_order["id"]).status == OrderStatusEnum.CANCELLED
 
 
