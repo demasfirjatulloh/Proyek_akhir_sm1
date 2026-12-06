@@ -1,9 +1,8 @@
 # Smart Canteen — Frontend Design System
 
-**Phase:** 8 — Foundation & Bug Fix
-**Status:** Blueprint for Phase 9+ implementation. Phase 8 does **not** apply a
-global visual redesign; it fixes two product bugs and records the token/component
-contract the redesign will be built against.
+**Phase:** 9 — Design system implementation (built on the Phase 8 blueprint)
+**Status:** Tokens, role theming, component a11y, and tests are implemented.
+Page-level visual sweep is the remaining work (see §14.1).
 
 **Stack:** React 19 + Vite 6 + JavaScript (no TypeScript, no Tailwind, no CSS
 framework). Styling is a single global stylesheet (`src/index.css`) with
@@ -79,7 +78,7 @@ used as a text background with low-contrast text on top.
 
   --text: #0f172a;
   --text-soft: #334155;
-  --muted: #64748b;
+  --muted: #475569;
 
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
@@ -303,16 +302,25 @@ Rules:
 
 ### 8.4 Modal
 
-Current `<Modal>` handles Escape, body scroll lock, backdrop click, and
-`role="dialog"`/`aria-modal`. Spec refinement:
+Current `<Modal>` handles Escape, body scroll lock, backdrop click, focus
+trap, focus restoration, and `role="dialog"`/`aria-modal`.
 
-- Focus moves to the dialog on open and returns to the trigger on close
-  (current implementation does not trap or restore focus — Phase 9 item).
+- On open, focus moves to the first focusable element inside the dialog (or the
+  dialog itself if there is none). Tab and Shift+Tab are trapped; focus cannot
+  leave while the modal is open. Focus returns to the trigger on close, and the
+  keydown listener plus scroll lock are removed on close/unmount.
 - Content is `aria-labelledby` the title rather than only `aria-label`.
 - Max width 560px (sm), 720px (md), 960px (wide); scrolls internally, page does
   not move.
 - Destructive actions sit on the right, destructive style, disabled while
   submitting; cancel remains enabled.
+
+Single-modal policy: only one Modal may be open at a time. Callers must close
+the current modal before opening another; the checkout flow closes the checkout
+modal before showing the result. The component logs a development warning if a
+second Modal is opened. No stacking manager is implemented and nested modals are
+unsupported; "never stacked" in the elevation rules is enforced by policy, not by
+a modal manager.
 
 ### 8.5 Sidebar
 
@@ -486,23 +494,52 @@ shapes, role color application, animation library install.
 
 ---
 
-## 14. Current state vs Phase 8 deliverable
+## 14. Current state vs Phase 9 deliverable
 
-| Area | Phase 8 reality |
+| Area | Status after Phase 9 |
 | --- | --- |
-| Palettes | Documented only; not applied globally |
-| Role tokens | Not implemented |
-| Typography | System fallback (Inter referenced, not loaded) |
-| Spacing/radius/shadow | Single hardcoded set, mixed values |
-| Components | `ui.jsx` (Button, Badge, Card, Modal, Alert, Field, StatCard, icons) |
+| Palettes | Implemented via `data-role` on `<html>`, driven by the JWT session role |
+| Role tokens | `[data-role="student"|"merchant"|"admin"]` blocks in `index.css` |
+| Typography | Token scale added; family still system fallback (Inter not loaded) |
+| Spacing/radius/shadow | Token scale added and applied to shell, buttons, fields, modal, cards |
+| Components | `ui.jsx`: Button, Badge, Card (now styled), Modal, Alert, Field, StatCard, icons |
+| Modal | `aria-labelledby`, focus trap, Escape, focus restoration, scroll lock |
+| Sidebar | Role-themed light shell; mobile drawer focus trap, Escape, focus restore, `aria-expanded`/`aria-controls`, hidden from tab order when closed |
 | Bug A | Fixed: `orderStatusNote` per status; COMPLETED reads "Pesanan selesai." |
 | Bug B | Fixed: Admin demo quick-login removed; manual admin login remains |
-| Anime.js | Audited, not installed |
-| Tests | No frontend test runner in `package.json` |
+| Reduced motion | `prefers-reduced-motion` shortens transitions/animation; spinner static |
+| Tests (current) | Vitest + RTL: 33 tests across 5 files (Phase 9: 25; Phase 10 Batch 1: +8) |
+| Anime.js | Not installed (Phase 13) |
+
+### 14.1 Phase 9 implementation notes
+
+- `AuthProvider` writes `document.documentElement.dataset.role` from the session
+  role and removes it on logout. The role never comes from the URL.
+- `--primary` is the brand fill; `--primary-strong` is the label/text-safe shade.
+  Student buttons use `#B85117` (4.97:1 with white text), never `#F07836`.
+- Contrast values for the new tokens were recomputed:
+  `#B85117`/white 4.97:1, `#9C4710`/white 6.32:1, `#236B91`/white 5.86:1,
+  `#5146A5`/white 7.58:1; role surfaces vs body text 13.31–13.53:1.
+- The mobile drawer uses instant visibility toggling with a transform-only
+  transition. Transitioning `visibility` together with transform caused the
+  drawer to remain visually hidden after the class change in some engines.
+- `.sidebar .sidebar-close` uses a 2-class selector so the base `display: none`
+  beats the later `.icon-button { display: inline-grid }` rule. Without it the
+  close X rendered on desktop. Verified: 1440 → none; 390 → grid, drawer hidden
+  when closed and visible when open.
+- Login/register pages have no `data-role`, so they use the neutral base theme
+  (teal `--primary-strong` button, white card). Verified at 1440: no overflow.
+- Remaining page-level hardcoded colors are intentionally untouched to limit
+  blast radius; the next pass should sweep them.
 
 ---
 
 ## 15. Accessibility checklist (redesign gate)
+
+Phase 9 verified: new-token contrast (§14.1), Modal `aria-labelledby` + trap +
+restore (unit tests), drawer trap/Escape/restore and `aria-expanded` (unit tests
+and browser at 1440/1024/768/390), and reduced-motion computed styles.
+Items below remain the gate for page-level rollout.
 
 - [ ] Contrast ≥ 4.5:1 body, ≥ 3:1 large text and UI boundaries
 - [ ] All status text conveyed without color alone
@@ -558,9 +595,8 @@ shapes, role color application, animation library install.
 7. Re-verify the production build and Cloudflare Pages deploy after install
    (deployment config is out of scope and must not change here).
 
-**Do not install in Phase 8.** The brief explicitly limits animation to a
-recommendation; an install with no usage would add weight for zero product value
-and could alter the locked dependency set.
+**Do not install before Phase 13.** Anime.js is explicitly out of scope for
+Phases 8–12; installing it now would add weight for zero usage.
 
 ---
 
