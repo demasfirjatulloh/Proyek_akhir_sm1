@@ -15,6 +15,7 @@ import {
 import {
   formatDateTime,
   formatRupiah,
+  orderStatusNote,
   orderTypeLabels,
   paymentMethodLabels,
   paymentStatusLabels,
@@ -168,13 +169,7 @@ export function StudentOrders() {
 
               <div className="order-footer">
                 <span className="order-payment-note">
-                  {order.status === "PENDING_PAYMENT"
-                    ? "Menunggu pembayaran sebelum diproses."
-                    : `Status order: ${
-                        order.status === "CANCELLED"
-                          ? "Pesanan dibatalkan."
-                          : "Order aktif dan dapat dipantau."
-                      }`}
+                  {orderStatusNote(order.status)}
                 </span>
 
                 {canCancel(order) && (

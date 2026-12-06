@@ -4,6 +4,10 @@ import { useAuth } from "../auth/AuthContext";
 import { getErrorMessage } from "../api/client";
 import { Alert, Badge, Button, Field, Icon } from "../components/ui";
 
+// Demo quick-login accounts. Only student and merchant are auto-filled:
+// the Admin password is a private deployment credential and is intentionally
+// never stored, defaulted, or pre-filled in the frontend. Admin is reached
+// through the normal manual email/password form.
 const DEMO_ACCOUNTS = {
   student: {
     label: "Siswa",
@@ -13,11 +17,6 @@ const DEMO_ACCOUNTS = {
   merchant: {
     label: "Merchant",
     email: "merchant@smartcanteen.com",
-    password: "Demo123!",
-  },
-  admin: {
-    label: "Admin",
-    email: "admin@smartcanteen.com",
     password: "Demo123!",
   },
 };
@@ -176,7 +175,7 @@ export function Login() {
           </div>
 
           <p className="demo-password">
-            Password demo: <code>Demo123!</code>
+            Password demo akun siswa &amp; merchant: <code>Demo123!</code>
           </p>
 
           <p className="login-switch">

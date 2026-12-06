@@ -85,3 +85,20 @@ export function getInitials(nameOrEmail = "") {
 export function statusTone(status) {
   return orderStatusTones[status] || "slate";
 }
+
+// Short explanatory copy shown under each order card. Kept next to the other
+// status maps so every lifecycle state has exactly one message and the
+// backend enum is never re-decided in the UI.
+export const orderStatusNotes = {
+  PENDING_PAYMENT: "Menunggu pembayaran sebelum diproses.",
+  PAID: "Pembayaran terkonfirmasi. Menunggu penjual memproses pesanan.",
+  ACCEPTED: "Penjual menerima pesanan dan sedang mempersiapkannya.",
+  PREPARING: "Pesanan sedang disiapkan oleh penjual.",
+  READY: "Pesanan siap diambil di tenant.",
+  COMPLETED: "Pesanan selesai.",
+  CANCELLED: "Pesanan dibatalkan.",
+};
+
+export function orderStatusNote(status) {
+  return orderStatusNotes[status] || "Status pesanan dapat dipantau di halaman ini.";
+}

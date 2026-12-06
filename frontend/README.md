@@ -44,9 +44,12 @@ not production secrets.
 | --- | --- | --- |
 | Student | `student@smartcanteen.com` | `Demo123!` |
 | Merchant | `merchant@smartcanteen.com` | `Demo123!` |
-| Admin | `admin@smartcanteen.com` | `Demo123!` |
 
-The login page also has demo account buttons that prefill these credentials.
+The login page has demo account buttons for the two accounts above.
+
+**Admin is intentionally not a quick-login account.** The admin password is a
+private deployment credential and is not stored, defaulted, or displayed in the
+frontend. Log in through the normal email/password form instead.
 
 ## Implemented flows
 
