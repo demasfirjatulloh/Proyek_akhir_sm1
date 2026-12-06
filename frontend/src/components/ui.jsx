@@ -1,8 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 import {
   orderStatusLabels,
   orderStatusTones,
 } from "../utils/format";
+
+// Single-modal policy: only one Modal should be open at a time. This counter
+// is a development guard and documentation aid; the app must close the current
+// modal before opening another. No stacking manager is implemented.
+let activeModalCount = 0;
 
 const paths = {
   store: (
@@ -259,22 +264,95 @@ export function Modal({
   footer,
   size = "md",
 }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+
+  // Keep the latest callback without re-running the effect (and re-taking focus)
+  // when the parent passes a new inline handler on every render.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return undefined;
 
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+    if (activeModalCount > 0 && import.meta.env.DEV) {
+      console.warn(
+        "[Modal] Single-modal policy violated: another Modal is already open."
+      );
+    }
+    activeModalCount += 1;
+
+    const dialog = dialogRef.current;
+    const previouslyFocused = document.activeElement;
+
+    const getFocusable = () => {
+      if (!dialog) return [];
+      return Array.from(
+        dialog.querySelectorAll(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
     };
 
-    const previousOverflow = document.body.style.overflow;
+    // Move focus to a real control inside the dialog, not just the container,
+    // so Shift+Tab cannot leave through the container.
+    const focusable = getFocusable();
+    (focusable[0] || dialog)?.focus();
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const items = getFocusable();
+      if (items.length === 0) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside = dialog.contains(active);
+
+      if (!inside || active === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+
+      if (items.length === 1) {
+        event.preventDefault();
+        return;
+      }
+
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
     document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
+      activeModalCount = Math.max(0, activeModalCount - 1);
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -286,13 +364,16 @@ export function Modal({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={`modal ${size === "wide" ? "modal-wide" : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : "Dialog"}
       >
         <div className="modal-header">
-          <h2>{title}</h2>
+          <h2 id={title ? titleId : undefined}>{title}</h2>
           <button
             type="button"
             className="icon-button"
@@ -313,7 +394,7 @@ export function EmptyState({ icon = "receipt", title, children, action }) {
   return (
     <div className="empty-state">
       <div className="empty-icon">{icon}</div>
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       <p>{children}</p>
       {action}
     </div>
