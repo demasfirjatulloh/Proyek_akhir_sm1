@@ -292,11 +292,16 @@ export function AdminDashboard() {
               ) : (
                 <div className="table-wrap">
                   <table className="table">
+                    <caption className="sr-only">
+                      Daftar kategori menu yang tersedia di backend.
+                    </caption>
                     <thead>
                       <tr>
-                        <th>ID</th>
-                        <th>Nama</th>
-                        <th className="table-action">Aksi</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Nama</th>
+                        <th scope="col" className="table-action">
+                          Aksi
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -315,6 +320,7 @@ export function AdminDashboard() {
                                     category,
                                   })
                                 }
+                                aria-label={`Edit kategori ${category.name}`}
                               >
                                 Edit
                               </Button>
@@ -327,6 +333,7 @@ export function AdminDashboard() {
                                   deleteLoading &&
                                   deleteTarget?.id === category.id
                                 }
+                                aria-label={`Hapus kategori ${category.name}`}
                               >
                                 Hapus
                               </Button>

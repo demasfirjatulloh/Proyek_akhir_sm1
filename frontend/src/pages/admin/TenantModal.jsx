@@ -7,13 +7,15 @@ export function TenantModal({ open, mode, tenant, onClose, onSaved }) {
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState("");
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
     if (!open) return;
 
     setSaving(false);
-    setError("");
+    setFieldError("");
+    setFormError("");
 
     if (mode === "edit" && tenant) {
       setName(tenant.name || "");
@@ -28,10 +30,11 @@ export function TenantModal({ open, mode, tenant, onClose, onSaved }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError("");
+    setFieldError("");
+    setFormError("");
 
     if (!name.trim()) {
-      setError("Nama tenant wajib diisi.");
+      setFieldError("Nama tenant wajib diisi.");
       return;
     }
 
@@ -55,7 +58,7 @@ export function TenantModal({ open, mode, tenant, onClose, onSaved }) {
       onSaved();
       onClose();
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menyimpan tenant."));
+      setFormError(getErrorMessage(err, "Gagal menyimpan tenant."));
     } finally {
       setSaving(false);
     }
@@ -80,7 +83,7 @@ export function TenantModal({ open, mode, tenant, onClose, onSaved }) {
       }
     >
       <form id="tenant-form" className="form" onSubmit={handleSubmit}>
-        <Field label="Nama tenant" htmlFor="tenant-name">
+        <Field label="Nama tenant" htmlFor="tenant-name" error={fieldError}>
           <input
             id="tenant-name"
             type="text"
@@ -112,9 +115,9 @@ export function TenantModal({ open, mode, tenant, onClose, onSaved }) {
           </label>
         )}
 
-        {error && (
+        {formError && (
           <div className="alert alert-error" role="alert">
-            {error}
+            {formError}
           </div>
         )}
       </form>

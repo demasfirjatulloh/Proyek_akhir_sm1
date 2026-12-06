@@ -19,6 +19,11 @@
   --warning-strong: #92400e;
   --warning-soft: #fffbeb;
   --warning-border: #fde68a;
+  /* Warning button fill: the bright amber fill from the button spec, with a
+     text color that stays readable on both the resting and hover fills. */
+  --warning-fill: #f59e0b;
+  --warning-fill-strong: #d97706;
+  --on-warning: #111827;
   --success: #047857;
   --success-strong: #065f46;
   --success-soft: #ecfdf5;
@@ -122,6 +127,19 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Visually hidden but available to assistive technology (table captions, etc.) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 html,
@@ -289,7 +307,7 @@ svg {
 
 .sidebar-link.active {
   background: var(--primary-soft);
-  color: var(--primary-strong);
+  color: var(--primary-dark);
   box-shadow: inset 3px 0 0 var(--primary-strong);
 }
 
@@ -308,7 +326,7 @@ svg {
 
 .sidebar-user .avatar {
   background: var(--primary-soft);
-  color: var(--primary-strong);
+  color: var(--primary-dark);
   border-color: var(--primary-border);
 }
 
@@ -584,22 +602,22 @@ svg {
 
 .stat-blue .stat-icon {
   background: var(--info-soft);
-  color: #1d4ed8;
+  color: var(--info);
 }
 
 .stat-amber .stat-icon {
   background: var(--warning-soft);
-  color: #b45309;
+  color: var(--warning);
 }
 
 .stat-green .stat-icon {
   background: var(--success-soft);
-  color: #047857;
+  color: var(--success);
 }
 
 .stat-purple .stat-icon {
-  background: #f5f3ff;
-  color: #6d28d9;
+  background: var(--purple-soft);
+  color: var(--purple);
 }
 
 /* Buttons and forms */
@@ -670,12 +688,12 @@ svg {
 }
 
 .btn-warning {
-  background: #f59e0b;
-  color: #111827;
+  background: var(--warning-fill);
+  color: var(--on-warning);
 }
 
 .btn-warning:hover:not(:disabled) {
-  background: #d97706;
+  background: var(--warning-fill-strong);
 }
 
 .btn-sm {

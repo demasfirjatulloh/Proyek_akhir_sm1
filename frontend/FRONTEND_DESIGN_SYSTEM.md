@@ -266,7 +266,7 @@ Current API: `<Button variant="primary|secondary|ghost|danger|warning" size="md|
 | secondary | `--surface` | `--text` | 1px `--border-strong` |
 | ghost | transparent | `--text-soft` | none |
 | danger | `#dc2626` | `#ffffff` | none |
-| warning | `#f59e0b` | `#1f2937` | none |
+| warning | `--warning-fill` (`#f59e0b`) | `--on-warning` (`#111827`) | none |
 
 Specs: min height 40px (sm 32px), padding 0 16px (sm 0 12px), radius
 `--radius`, font weight 600, focus ring 2px `--primary` at 2px offset,
@@ -332,8 +332,10 @@ Spec:
 - Width 248px desktop; off-canvas drawer below 768px with
   `aria-expanded` on the toggle and focus management.
 - Role label visible; no navigation items for other roles.
-- Active item: `--primary-soft` background, `--primary-strong` text, 3px
-  left indicator (not color alone).
+- Active item: `--primary-soft` background, `--primary-dark` text (5.16:1 on
+  the student soft surface; `--primary-strong` is only 4.05:1 and fails AA for
+  normal text), 3px left indicator (not color alone). The sidebar user-chip
+  avatar uses the same `--primary-dark` on `--primary-soft` for the same reason.
 - Logo, nav, and footer stay within one scroll container; user chip pinned.
 - Icon + label always (icon-only only in the collapsed rail, with
   `aria-label`).
@@ -508,7 +510,7 @@ shapes, role color application, animation library install.
 | Bug A | Fixed: `orderStatusNote` per status; COMPLETED reads "Pesanan selesai." |
 | Bug B | Fixed: Admin demo quick-login removed; manual admin login remains |
 | Reduced motion | `prefers-reduced-motion` shortens transitions/animation; spinner static |
-| Tests (current) | Vitest + RTL: 33 tests across 5 files (Phase 9: 25; Phase 10 Batch 1: +8) |
+| Tests (current) | Vitest + RTL: 47 tests across 8 files (Phase 9: 25; Phase 10 Batch 1: +8; Phase 10 Batch 2: +14) |
 | Anime.js | Not installed (Phase 13) |
 
 ### 14.1 Phase 9 implementation notes
@@ -531,6 +533,41 @@ shapes, role color application, animation library install.
   (teal `--primary-strong` button, white card). Verified at 1440: no overflow.
 - Remaining page-level hardcoded colors are intentionally untouched to limit
   blast radius; the next pass should sweep them.
+
+### 14.2 Phase 10 Batch 2 implementation notes
+
+- `Field` now wires the single control child: the label targets the resolved
+  control id, the error gets `id="<id>-error"`, the hint gets
+  `id="<id>-hint"`, and the control receives `aria-invalid` plus
+  `aria-describedby`. Form-level/server errors stay in a `role="alert"` and are
+  deliberately not wired to a field. `CategoryModal` and `TenantModal` split
+  field errors from save errors (`fieldError` / `formError`) so both paths are
+  announced correctly.
+- Admin category table: visually hidden caption names the table, every header
+  has `scope="col"`, and row actions are uniquely named
+  ("Edit kategori <name>" / "Hapus kategori <name>") so they remain
+  distinguishable in a screen-reader table outline.
+- `Layout`: the `/student` nav link uses `end`, so "Buat Pesanan" is not
+  marked current on `/student/orders`; only the leaf route carries
+  `aria-current="page"`.
+- `StudentOrdering`: reference and menu failures are separate states. A failed
+  tenant/category load shows a retry panel instead of the contradictory
+  "Belum ada tenant" empty state, and a failed menu load replaces the menu
+  empty state with a retry. The success path and empty states are unchanged.
+- Token cleanup: the four stat-icon color pairs now use `--info`,
+  `--warning`, `--success`, `--purple`, and `--purple-soft` instead of exact
+  literals. The warning button uses the new `--warning-fill`,
+  `--warning-fill-strong`, and `--on-warning` tokens, preserving the approved
+  amber fill (8.26:1 resting, 5.57:1 hover).
+- Student contrast: `.sidebar-link.active` and `.sidebar-user .avatar` moved
+  from `--primary-strong` (`#B85117`, 4.05:1 on `#FFE3CF`) to
+  `--primary-dark` (`#9C4710`, 5.16:1). Both are text/icon-on-soft uses, so
+  the darker shade is the correct token.
+- Defined-but-unused tokens (`--accent`, `--accent-soft`, `--shadow-sm`,
+  `--shadow-md`, `--space-1`, `--space-9`) were kept: they belong to the
+  documented scale/token set, not to dead overrides. Hardcoded `#fff` on
+  modal/dropdown surfaces was also left alone because `--surface` is
+  role-tinted and those surfaces intentionally stay neutral white.
 
 ---
 

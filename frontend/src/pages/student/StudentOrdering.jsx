@@ -31,7 +31,9 @@ export function StudentOrdering() {
   const [cart, setCart] = useState([]);
   const [loadingReference, setLoadingReference] = useState(true);
   const [loadingMenu, setLoadingMenu] = useState(false);
-  const [error, setError] = useState("");
+  const [referenceError, setReferenceError] = useState("");
+  const [menuError, setMenuError] = useState("");
+  const [menuReloadKey, setMenuReloadKey] = useState(0);
   const [successMessage, setSuccessMessage] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -47,7 +49,7 @@ export function StudentOrdering() {
 
   const loadReference = useCallback(async () => {
     setLoadingReference(true);
-    setError("");
+    setReferenceError("");
 
     try {
       const [tenantsResponse, categoriesResponse] = await Promise.all([
@@ -64,7 +66,7 @@ export function StudentOrdering() {
         setTenantId("");
       }
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal memuat data tenant dan kategori."));
+      setReferenceError(getErrorMessage(err, "Gagal memuat data tenant dan kategori."));
     } finally {
       setLoadingReference(false);
     }
@@ -77,11 +79,14 @@ export function StudentOrdering() {
   useEffect(() => {
     if (!selectedTenantId) {
       setMenu([]);
+      setMenuError("");
+      setLoadingMenu(false);
       return undefined;
     }
 
     let active = true;
     setLoadingMenu(true);
+    setMenuError("");
 
     api
       .get(`/v1/tenants/${selectedTenantId}/menu`)
@@ -90,7 +95,7 @@ export function StudentOrdering() {
       })
       .catch((err) => {
         if (active) {
-          setError(getErrorMessage(err, "Gagal memuat menu tenant."));
+          setMenuError(getErrorMessage(err, "Gagal memuat menu tenant."));
         }
       })
       .finally(() => {
@@ -100,7 +105,7 @@ export function StudentOrdering() {
     return () => {
       active = false;
     };
-  }, [selectedTenantId]);
+  }, [selectedTenantId, menuReloadKey]);
 
   const categoryName = useCallback(
     (categoryId) => {
@@ -230,19 +235,24 @@ export function StudentOrdering() {
         </Alert>
       )}
 
-      {error && (
-        <Alert
-          tone="error"
-          title="Tidak dapat memuat data"
-          onClose={() => setError("")}
-        >
-          {error}
-        </Alert>
-      )}
-
       {loadingReference ? (
         <div className="panel loading-panel">
           <Spinner label="Memuat data..." />
+        </div>
+      ) : referenceError ? (
+        <div className="panel">
+          <EmptyState
+            icon={<Icon name="alert" size={42} />}
+            title="Tidak dapat memuat data"
+            action={
+              <Button onClick={loadReference}>
+                <Icon name="refresh" size={16} />
+                Coba lagi
+              </Button>
+            }
+          >
+            {referenceError}
+          </EmptyState>
         </div>
       ) : tenants.length === 0 ? (
         <div className="panel">
@@ -309,6 +319,22 @@ export function StudentOrdering() {
                 <div className="loading-panel">
                   <Spinner label="Memuat menu..." />
                 </div>
+              ) : menuError ? (
+                <EmptyState
+                  icon={<Icon name="alert" size={42} />}
+                  title="Gagal memuat menu"
+                  action={
+                    <Button
+                      size="sm"
+                      onClick={() => setMenuReloadKey((key) => key + 1)}
+                    >
+                      <Icon name="refresh" size={16} />
+                      Coba lagi
+                    </Button>
+                  }
+                >
+                  {menuError}
+                </EmptyState>
               ) : menu.length === 0 ? (
                 <EmptyState
                   icon={<Icon name="store" size={42} />}

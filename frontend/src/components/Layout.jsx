@@ -6,7 +6,7 @@ import { Icon } from "./ui";
 
 const navItems = {
   STUDENT: [
-    { to: "/student", label: "Buat Pesanan", icon: "store" },
+    { to: "/student", label: "Buat Pesanan", icon: "store", end: true },
     { to: "/student/orders", label: "Riwayat Pesanan", icon: "receipt" },
   ],
   MERCHANT: [{ to: "/merchant", label: "Kelola Order", icon: "receipt" }],
@@ -153,6 +153,7 @@ export function DashboardLayout() {
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.end}
               className={({ isActive }) =>
                 `sidebar-link ${isActive ? "active" : ""}`
               }

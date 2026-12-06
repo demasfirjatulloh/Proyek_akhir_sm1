@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import {
   orderStatusLabels,
   orderStatusTones,
@@ -243,14 +243,36 @@ export function Button({
 }
 
 export function Field({ label, htmlFor, hint, error, children, className = "" }) {
+  // The single control child receives the wiring so callers cannot forget it:
+  // the label targets the control, the message is referenced through
+  // aria-describedby, and an error also sets aria-invalid.
+  const fallbackId = htmlFor || useId();
+  const resolvedId =
+    isValidElement(children) && Children.count(children) === 1 && children.props.id
+      ? children.props.id
+      : fallbackId;
+  const hintId = `${resolvedId}-hint`;
+  const errorId = `${resolvedId}-error`;
+
+  const content =
+    isValidElement(children) && Children.count(children) === 1
+      ? cloneElement(children, {
+          id: resolvedId,
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error ? errorId : hint ? hintId : undefined,
+        })
+      : children;
+
   return (
     <div className={`field ${className}`}>
-      {label && <label htmlFor={htmlFor}>{label}</label>}
-      {children}
+      {label && <label htmlFor={resolvedId}>{label}</label>}
+      {content}
       {error ? (
-        <span className="field-error">{error}</span>
+        <span className="field-error" id={errorId}>
+          {error}
+        </span>
       ) : (
-        hint && <span className="hint">{hint}</span>
+        hint && <span className="hint" id={hintId}>{hint}</span>
       )}
     </div>
   );

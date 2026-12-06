@@ -72,6 +72,16 @@ describe("DashboardLayout role navigation", () => {
     expect(menu).toHaveAttribute("aria-controls", "app-sidebar");
     expect(menu).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("marks only the current route as active, not the parent student route", () => {
+    renderLayout("/student/orders");
+
+    const createOrder = screen.getByRole("link", { name: /buat pesanan/i });
+    const history = screen.getByRole("link", { name: /riwayat pesanan/i });
+
+    expect(createOrder).not.toHaveAttribute("aria-current");
+    expect(history).toHaveAttribute("aria-current", "page");
+  });
 });
 
 describe("DashboardLayout drawer keyboard", () => {
