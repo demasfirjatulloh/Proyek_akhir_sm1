@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -51,12 +52,20 @@ function readSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession);
+  const user = session ? { email: session.email, role: session.role } : null;
+
+  // Apply the role design token to the document root. The role always comes
+  // from the authenticated session (JWT claim), never from the URL.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (user?.role) {
+      root.dataset.role = user.role.toLowerCase();
+    } else {
+      delete root.dataset.role;
+    }
+  }, [user?.role]);
 
   const value = useMemo(() => {
-    const user = session
-      ? { email: session.email, role: session.role }
-      : null;
-
     async function login(email, password) {
       const { data } = await api.post("/v1/auth/login", { email, password });
       const claims = decodeJwt(data.access_token);
