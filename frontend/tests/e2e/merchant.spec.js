@@ -34,7 +34,10 @@ test("merchant: list orders across statuses and isolate tenant data", async ({
   await expect(statValue(page, "Total order")).toHaveText("10");
   await expect(statValue(page, "Menunggu bayar")).toHaveText("3");
   await expect(statValue(page, "Perlu ditindaklanjuti")).toHaveText("5");
-  await expect(statValue(page, "Selesai")).toHaveText("2");
+  await expect(statValue(page, "Selesai")).toHaveText("1");
+  await expect(
+    page.locator(".stat-card").filter({ hasText: "Selesai" })
+  ).toContainText("Dibatalkan: 1");
 });
 
 test("merchant: advance order lifecycle through status actions", async ({
@@ -129,4 +132,25 @@ test("merchant: mock order data supports status filtering (data-level)", async (
     "ORD-102",
     "ORD-109",
   ]);
+});
+
+test("merchant: READY note and completed/cancelled stats are distinct", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: /Merchant/ }).click();
+  await page.getByRole("button", { name: "Masuk" }).click();
+  await expect(page).toHaveURL(/\/merchant/);
+
+  const ready = orderCard(page, "ORD-105");
+  await expect(ready).toBeVisible();
+  await expect(ready).toContainText("Pesanan siap diambil di tenant.");
+  await expect(ready).not.toContainText("Order selesai atau dibatalkan.");
+
+  await expect(statValue(page, "Selesai")).toHaveText("1");
+
+  const completedCard = page
+    .locator(".stat-card")
+    .filter({ hasText: "Selesai" });
+  await expect(completedCard).toContainText("Dibatalkan: 1");
 });

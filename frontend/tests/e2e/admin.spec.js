@@ -1,38 +1,51 @@
 import { test, expect } from "./fixtures.js";
 import { loginAs } from "./helpers.js";
 
-test("admin: loads tenants, categories, and recent order monitoring", async ({
-  page,
-}) => {
-  await loginAs(page, "admin");
-  await expect(page.getByRole("heading", { name: "Dashboard Admin" })).toBeVisible();
+test(
+  "admin: loads tenants, categories, and recent order monitoring",
+  async ({ page }, testInfo) => {
+    await loginAs(page, "admin");
+    await expect(page.getByRole("heading", { name: "Dashboard Admin" })).toBeVisible();
 
-  for (const tenant of [
-    "Kantin Nusantara",
-    "Rasa Lima",
-    "Kopi Magis",
-  ]) {
+    for (const tenant of [
+      "Kantin Nusantara",
+      "Rasa Lima",
+      "Kopi Magis",
+    ]) {
+      await expect(
+        page.locator(".tenant-card").filter({ hasText: tenant })
+      ).toBeVisible();
+    }
+
+    await page.getByRole("tab", { name: /Kategori/ }).click();
+
+    if (testInfo.project.name === "mobile") {
+      const cards = page.getByRole("list", { name: /daftar kategori/i });
+      await expect(cards).toBeVisible();
+      await expect(
+        page.getByRole("table", { name: /daftar kategori/i })
+      ).toHaveCount(0);
+      await expect(
+        cards.getByRole("listitem", { name: "Kategori Makanan" })
+      ).toBeVisible();
+    } else {
+      const table = page.getByRole("table", { name: /daftar kategori/i });
+      await expect(table).toBeVisible();
+
+      for (const category of ["Makanan", "Minuman", "Camilan"]) {
+        await expect(
+          table.getByRole("row", { name: new RegExp(category) })
+        ).toBeVisible();
+      }
+    }
+
     await expect(
-      page.locator(".tenant-card").filter({ hasText: tenant })
+      page.getByRole("heading", { name: "Aktifitas order terbaru" })
     ).toBeVisible();
+    await expect(page.getByText("ORD-113")).toBeVisible();
+    await expect(page.getByText("ORD-112")).toBeVisible();
   }
-
-  await page.getByRole("tab", { name: /Kategori/ }).click();
-  const table = page.getByRole("table", { name: /daftar kategori/i });
-  await expect(table).toBeVisible();
-
-  for (const category of ["Makanan", "Minuman", "Camilan"]) {
-    await expect(
-      table.getByRole("row", { name: new RegExp(category) })
-    ).toBeVisible();
-  }
-
-  await expect(
-    page.getByRole("heading", { name: "Aktifitas order terbaru" })
-  ).toBeVisible();
-  await expect(page.getByText("ORD-113")).toBeVisible();
-  await expect(page.getByText("ORD-112")).toBeVisible();
-});
+);
 
 test("admin: creates and edits a tenant through the modal", async ({ page }) => {
   await loginAs(page, "admin");
@@ -70,10 +83,15 @@ test("admin: creates and edits a tenant through the modal", async ({ page }) => 
   ).toBeVisible();
 });
 
-test("admin: creates, edits, and deletes a category with confirmation", async ({
-  page,
-}) => {
-  await loginAs(page, "admin");
+test(
+  "admin: creates, edits, and deletes a category with confirmation",
+  async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name === "mobile",
+      "mobile category CRUD is covered by admin-crud-mobile.spec.js"
+    );
+
+    await loginAs(page, "admin");
   await page.getByRole("tab", { name: /Kategori/ }).click();
 
   await page.getByRole("button", { name: /Tambah Kategori/ }).click();
@@ -143,3 +161,33 @@ test("admin: creates, edits, and deletes a category with confirmation", async ({
     ).toBeVisible();
   }
 });
+
+test(
+  "admin: mobile category cards expose a reachable Edit action",
+  async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "mobile-only");
+
+    await loginAs(page, "admin");
+    await page.getByRole("tab", { name: /Kategori/ }).click();
+
+    const cards = page.getByRole("list", { name: /daftar kategori/i });
+    await expect(cards).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: /daftar kategori/i })
+    ).toHaveCount(0);
+
+    const edit = cards.getByRole("button", { name: "Edit kategori Makanan" });
+    await expect(edit).toBeVisible();
+
+    const box = await edit.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+
+    await edit.click();
+    const dialog = page.getByRole("dialog", { name: "Edit kategori" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel("Nama kategori")).toHaveValue("Makanan");
+    await dialog.getByRole("button", { name: "Tutup dialog" }).click();
+  }
+);

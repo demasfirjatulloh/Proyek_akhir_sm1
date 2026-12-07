@@ -18,6 +18,10 @@ function durationMs(value) {
   return Number.parseFloat(value);
 }
 
+function isMobileProject(projectName) {
+  return projectName === "mobile" || projectName === "mobile-360-a11y";
+}
+
 test("a11y sweep: student pages and relevant states", async ({ page }, testInfo) => {
   const results = [];
 
@@ -37,6 +41,14 @@ test("a11y sweep: student pages and relevant states", async ({ page }, testInfo)
   await addMenuItem(page, "Es Teh Manis");
   await expect(page.getByRole("heading", { name: "Keranjang" })).toBeVisible();
   results.push(await auditAndScreenshot(page, testInfo, "student-cart"));
+
+  if (isMobileProject(testInfo.project.name)) {
+    const bar = page.locator(".mobile-cart-bar");
+    await expect(bar).toBeVisible();
+    results.push(
+      await auditAndScreenshot(page, testInfo, "student-mobile-cart-bar")
+    );
+  }
 
   await page.getByRole("button", { name: /Lanjut ke Checkout/ }).click();
   const checkout = page.getByRole("dialog", { name: "Buat pesanan" });
@@ -119,8 +131,23 @@ test("a11y sweep: admin tables and modal states", async ({ page }, testInfo) => 
     .click();
 
   await page.getByRole("tab", { name: /Kategori/ }).click();
-  await expect(page.getByRole("table", { name: /daftar kategori/i })).toBeVisible();
-  results.push(await auditAndScreenshot(page, testInfo, "admin-categories"));
+
+  if (isMobileProject(testInfo.project.name)) {
+    const cards = page.getByRole("list", { name: /daftar kategori/i });
+    await expect(cards).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: /daftar kategori/i })
+    ).toHaveCount(0);
+    results.push(
+      await auditAndScreenshot(page, testInfo, "admin-mobile-categories-cards")
+    );
+  } else {
+    const table = page.getByRole("table", { name: /daftar kategori/i });
+    await expect(table).toBeVisible();
+    results.push(
+      await auditAndScreenshot(page, testInfo, "admin-categories")
+    );
+  }
 
   await page
     .getByRole("button", { name: "Edit kategori Minuman" })

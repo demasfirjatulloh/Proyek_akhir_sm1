@@ -16,7 +16,45 @@ import {
 } from "../../components/ui";
 import { formatDateTime, formatRupiah } from "../../utils/format";
 
+const CATEGORY_MOBILE_QUERY = "(max-width: 900px)";
+
+function getIsMobile() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(CATEGORY_MOBILE_QUERY).matches
+  );
+}
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(getIsMobile);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+
+    const mql = window.matchMedia(CATEGORY_MOBILE_QUERY);
+    const update = () => setIsMobile(mql.matches);
+    update();
+
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", update);
+      return () => mql.removeEventListener("change", update);
+    }
+
+    mql.addListener(update);
+    return () => mql.removeListener(update);
+  }, []);
+
+  return isMobile;
+}
+
 export function AdminDashboard() {
+  const isMobile = useIsMobile();
   const [tenants, setTenants] = useState([]);
   const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -289,6 +327,56 @@ export function AdminDashboard() {
                 >
                   Tambahkan kategori sebelum menambahkan menu.
                 </EmptyState>
+              ) : isMobile ? (
+                <ul
+                  className="category-cards"
+                  aria-label="Daftar kategori menu yang tersedia di backend."
+                >
+                  {categories.map((category) => (
+                    <li
+                      className="category-card"
+                      aria-label={`Kategori ${category.name}`}
+                      key={category.id}
+                    >
+                      <div className="category-card-top">
+                        <span className="category-card-id">#{category.id}</span>
+                        <Badge tone="slate">Kategori</Badge>
+                      </div>
+                      <h3>{category.name}</h3>
+                      <div className="action-row category-card-actions">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            setCategoryModal({
+                              mode: "edit",
+                              category,
+                            })
+                          }
+                          aria-label={`Edit kategori ${category.name}`}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => setDeleteTarget(category)}
+                          loading={
+                            deleteLoading &&
+                            deleteTarget?.id === category.id
+                          }
+                          disabled={
+                            deleteLoading &&
+                            deleteTarget?.id === category.id
+                          }
+                          aria-label={`Hapus kategori ${category.name}`}
+                        >
+                          Hapus
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <div className="table-wrap">
                   <table className="table">

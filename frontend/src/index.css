@@ -7,6 +7,7 @@
   --text: #0f172a;
   --text-soft: #334155;
   --muted: #475569;
+  --text-inverse: #ffffff;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
 
@@ -2472,5 +2473,82 @@ svg {
 
   .topbar-title {
     font-size: 16px;
+  }
+}
+.mobile-cart-bar {
+  display: flex;
+}
+
+@media (min-width: 700px) {
+  .mobile-cart-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .student-ordering {
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+}
+
+.mobile-cart-bar button:focus-visible {
+  outline: 3px solid var(--primary-strong);
+  outline-offset: 2px;
+}
+
+.category-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--text);
+  }
+
+.category-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.category-card-id {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.category-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.category-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.category-card-actions .btn {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  .category-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

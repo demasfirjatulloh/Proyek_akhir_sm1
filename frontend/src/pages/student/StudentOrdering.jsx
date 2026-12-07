@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { getErrorMessage } from "../../api/client";
 import { CheckoutModal } from "../../components/CheckoutModal";
+import { MobileCartBar } from "../../components/MobileCartBar";
 import { OrderSummary } from "../../components/OrderSummary";
 import { QRISSimulation } from "../../components/QRISSimulation";
 import {
@@ -213,7 +214,7 @@ export function StudentOrdering() {
   }
 
   return (
-    <div className="page">
+    <div className="page student-ordering">
       <PageHeader
         title="Buat Pesanan"
         subtitle="Pilih tenant, jelajahi menu, kelola keranjang, lalu buat pesanan Anda."
@@ -223,6 +224,24 @@ export function StudentOrdering() {
             Riwayat Pesanan
           </Link>
         }
+      />
+
+      <MobileCartBar
+        items={cartCount}
+        subtotal={cartTotal}
+        hidden={checkoutOpen || Boolean(placedOrder)}
+        onViewCart={() => {
+          const reducedMotion = window
+            .matchMedia("(prefers-reduced-motion: reduce)")
+            .matches;
+          document
+            .querySelector(".cart-panel")
+            ?.scrollIntoView({
+              behavior: reducedMotion ? "auto" : "smooth",
+              block: "start",
+            });
+        }}
+        onCheckout={() => setCheckoutOpen(true)}
       />
 
       {successMessage && (
@@ -503,6 +522,8 @@ export function StudentOrdering() {
               </span>
             </div>
 
+            <OrderSummary order={placedOrder} />
+
             {placedOrder.payment?.method === "QRIS" ? (
               paymentDone ? (
                 <Alert tone="success" title="Pembayaran QRIS simulasi berhasil">
@@ -532,8 +553,6 @@ export function StudentOrdering() {
                 </Alert>
               </div>
             )}
-
-            <OrderSummary order={placedOrder} />
 
             <div className="result-meta">
               <span>

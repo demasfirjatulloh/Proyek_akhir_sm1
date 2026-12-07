@@ -34,6 +34,7 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: /p0-mobile-small\.spec\.js|admin-crud-mobile\.spec\.js/,
       use: {
         browserName: "chromium",
         viewport: { width: 1440, height: 900 },
@@ -42,9 +43,32 @@ export default defineConfig({
     },
     {
       name: "mobile",
+      testIgnore: /p0-mobile-small\.spec\.js/,
       use: {
         browserName: "chromium",
         viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 1,
+      },
+    },
+    {
+      name: "mobile-small",
+      testMatch: /(p0-mobile-small|admin-crud-mobile)\.spec\.js/,
+      use: {
+        browserName: "chromium",
+        viewport: { width: 360, height: 800 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 1,
+      },
+    },
+    {
+      name: "mobile-360-a11y",
+      testMatch: /a11y\.spec\.js/,
+      use: {
+        browserName: "chromium",
+        viewport: { width: 360, height: 800 },
         isMobile: true,
         hasTouch: true,
         deviceScaleFactor: 1,

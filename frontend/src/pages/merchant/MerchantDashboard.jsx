@@ -244,8 +244,8 @@ export function MerchantDashboard() {
             />
             <StatCard
               label="Selesai"
-              value={counts.completed + counts.cancelled}
-              hint="Completed atau cancelled"
+              value={counts.completed}
+              hint={`Dibatalkan: ${counts.cancelled}`}
               icon="check"
               tone="green"
             />
@@ -264,7 +264,6 @@ export function MerchantDashboard() {
             <div className="order-list">
               {orders.map((order) => {
                 const busy = isBusy(order.id);
-                const paidOrder = PAID_STATUSES.includes(order.status);
                 const canCashConfirm =
                   order.status === "PENDING_PAYMENT" &&
                   order.payment?.method === "CASH";
@@ -317,9 +316,13 @@ export function MerchantDashboard() {
                             : waitingQris
                             ? "Menunggu konfirmasi QRIS dari siswa."
                             : "Menunggu pembayaran."
-                          : paidOrder
-                          ? "Order dibayar. Kelola status pesanan di bawah."
-                          : "Order selesai atau dibatalkan."}
+                          : order.status === "READY"
+                          ? "Pesanan siap diambil di tenant. Klik Selesaikan Order setelah siswa mengambil."
+                          : order.status === "COMPLETED"
+                          ? "Pesanan selesai. Sudah tidak dapat diubah."
+                          : order.status === "CANCELLED"
+                          ? "Pesanan dibatalkan. Sudah tidak dapat diubah."
+                          : "Order dibayar. Kelola status pesanan di bawah."}
                       </span>
 
                       <div className="action-row">
