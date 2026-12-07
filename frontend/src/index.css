@@ -1872,7 +1872,7 @@ svg {
   gap: 8px;
 }
 
-.order-detail h4 {
+.order-detail h2 {
   margin: 0;
   font-size: 13px;
   text-transform: uppercase;

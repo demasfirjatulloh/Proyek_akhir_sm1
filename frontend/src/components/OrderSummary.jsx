@@ -5,7 +5,7 @@ export function OrderSummary({ order }) {
 
   return (
     <div className="order-detail">
-      <h4>Detail pesanan</h4>
+      <h2>Detail pesanan</h2>
       <ul className="order-items">
         {order.items.map((item) => (
           <li key={item.id} className="order-item">
