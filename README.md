@@ -2,7 +2,7 @@
 ## ddp1 kelompok 5 rai
 
 
-# 8 - 15
+
 ## API Modules
 
 Daftar berikut merupakan rancangan kontrak API, bukan klaim bahwa semua endpoint sudah tersedia.
