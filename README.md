@@ -2,6 +2,117 @@
 ## ddp1 kelompok 5 rai
 
 
+## 1. Project Overview
+
+### Latar Belakang
+Kantin Universitas Indonesia menghadapi kendala antrean mahasiswa pada jam makan, kesulitan pengelolaan pesanan oleh penjual, serta belum tersedianya akses terpadu untuk melihat menu, harga, dan ketersediaan makanan dari berbagai tenant. **Smart Canteen UI** hadir sebagai platform digital yang menghubungkan mahasiswa dengan tenant kantin UI agar proses pemesanan, pembayaran, dan pengambilan makanan menjadi lebih praktis dan terorganisasi.
+
+### Tujuan
+- Mempermudah mahasiswa melihat menu dari berbagai tenant.
+- Mengurangi antrean pemesanan makanan.
+- Mempermudah merchant mengelola menu dan pesanan.
+- Memungkinkan pemesanan langsung (*Instant Order*) dan terjadwal (*Pre-Order*).
+- Memberikan informasi status pesanan secara *real-time*.
+- Menyediakan sistem pembayaran tunai (*Cash*) dan simulasi QRIS.
+
+### Ruang Lingkup MVP
+Aplikasi web yang dapat digunakan oleh tiga jenis pengguna (**Student**, **Merchant**, dan **Admin**) dengan *backend* Python, database relasional, *frontend* web, serta alur pemesanan yang dapat diuji *end-to-end*.
+
+---
+
+## 2. Technology Stack
+
+| Komponen | Teknologi | Status |
+| :--- | :--- | :--- |
+| **Frontend** | React | Belum dibuat |
+| **Backend** | Python + FastAPI | Sudah ada |
+| **Database** | PostgreSQL | Sudah ada |
+| **ORM** | SQLAlchemy 2.0 | Sudah digunakan |
+| **Database Migration** | Alembic | Sudah ada |
+| **Real-time** | WebSocket | Perlu implementasi/audit |
+| **Authentication** | JWT | Fondasi sudah ada |
+| **Payment** | Cash + QRIS Simulation | Perlu penyelesaian |
+| **Version Control** | Git + GitHub | Sudah digunakan |
+
+> **Catatan Teknis:** SQLAlchemy dipertahankan untuk MVP (tidak menggunakan Prisma), dan integrasi *payment gateway* sungguhan berada di luar ruang lingkup MVP.
+
+---
+
+## 3. User Roles & Permissions
+
+### Student
+- Registrasi dan login.
+- Melihat daftar tenant, kategori, menu, harga, dan stok.
+- Mengelola keranjang belanja dan membuat pesanan (*Instant Order* atau *Pre-Order*).
+- Memilih metode pembayaran, melacak status pesanan, melihat riwayat, dan menerima notifikasi.
+
+### Merchant
+- Login dan mengelola informasi profil tenant miliknya.
+- Membuat, mengubah, menghapus menu, serta mengatur harga, stok, dan ketersediaan.
+- Melihat pesanan masuk khusus tenant miliknya (tidak dapat mengakses data tenant lain).
+- Menerima/menolak pesanan, memperbarui status pesanan, dan mengonfirmasi pembayaran tunai.
+
+### Admin *(dalam validasi final)*
+- Melihat dan mengelola daftar pengguna serta tenant.
+- Mengelola kategori menu.
+- Memantau seluruh pesanan dan aktivitas sistem.
+
+---
+
+## 4. Functional Requirements
+
+- **Authentication:** Registrasi dan login dengan *password hashing*, JWT, serta otorisasi berbasis *role*.
+- **Digital Menu:** Menampilkan tenant, kategori, detail menu (nama, deskripsi, harga, gambar, stok), dan status ketersediaan (menu habis tidak dapat dipesan).
+- **Shopping Cart:** Tambah/ubah/hapus item dengan perhitungan subtotal dan total dari harga *backend*. **Aturan MVP:** Satu *checkout* hanya boleh berisi menu dari satu tenant (`tenant_id`).
+- **Instant Order:** Pemesanan untuk diproses secepatnya hingga siap diambil.
+- **Pre-Order:** Pemesanan dengan penentuan waktu pengambilan yang divalidasi sistem.
+- **Merchant Dashboard:** Ringkasan pesanan, daftar & detail pesanan masuk, status pembayaran, serta manajemen menu dan stok.
+- **Order Tracking & Notifications:** Pelacakan nomor pesanan, tenant, item, total, metode bayar, status terkini, waktu pengambilan, dan riwayat notifikasi.
+- **Payment System:**
+  - **Cash:** Status awal belum dibayar; mahasiswa membayar saat pengambilan dan merchant mengonfirmasi pembayaran.
+  - **QRIS Simulation:** Menampilkan halaman/ilustrasi QRIS DEMO dan tombol konfirmasi simulasi untuk mengubah status menjadi `PAID` (tanpa transaksi uang asli).
+
+---
+
+## 5. Business Process & Order Lifecycle
+
+Status pesanan dan status pembayaran dipisahkan agar alur transaksi tidak tercampur dengan proses pembuatan makanan.
+
+### Alur Status Pesanan (*Order Status*)
+- **QRIS Simulasi:** `PENDING_PAYMENT` → `PAID` → `ACCEPTED` → `PREPARING` → `READY` → `COMPLETED`
+- **Cash:** `PENDING_PAYMENT` → `ACCEPTED` → `PREPARING` → `READY` → `COMPLETED` *(pembayaran dapat tetap `PENDING` selama diproses hingga dibayar saat pengambilan)*
+
+### Status Pembayaran (*Payment Status*)
+- `PENDING` | `PAID` | `FAILED` | `REFUNDED` *(opsional)*
+
+---
+
+## 6. Database Design
+
+Menggunakan **PostgreSQL** dengan **9 tabel utama**, UUID sebagai *primary key*, tipe `decimal` untuk nominal harga, serta penyimpanan *snapshot* harga pada detail item pesanan.
+
+| Tabel | Tanggung Jawab |
+| :--- | :--- |
+| `users` | Data pengguna dan *role* |
+| `tenants` | Data tenant kantin (`owner_id` → `users`) |
+| `categories` | Kategori menu |
+| `menu_items` | Data menu (`tenant_id` → `tenants`, `category_id` → `categories`) |
+| `orders` | Data utama pesanan (`user_id` → `users`, `tenant_id` → `tenants`) |
+| `order_items` | Detail item pesanan dan *snapshot* harga (`order_id`, `menu_item_id`) |
+| `payments` | Data pembayaran terpisah (`order_id` → `orders`) |
+| `order_status_history` | Riwayat perubahan status pesanan (`order_id` → `orders`) |
+| `notifications` | Data notifikasi pengguna (`user_id`, `order_id`) |
+
+---
+
+## 7. System Architecture
+
+### High-Level Architecture
+```text
+React Frontend ──(HTTP REST API)──▶ FastAPI Backend ──▶ SQLAlchemy ORM ──▶ PostgreSQL
+       ▲                                  │
+       └──────────(WebSocket)─────────────┘ (Pembaruan status pesanan real-time)
+
 
 ## API Modules
 
